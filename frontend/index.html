@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>企业合作尽职调查工具</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <style>
+    :root {
+      --primary: #1F4E79;
+      --primary-light: #2E75B6;
+      --success: #006100;
+      --warning: #996600;
+      --danger: #CC0000;
+      --bg: #f5f7fa;
+      --card-bg: #ffffff;
+      --border: #e4e7ed;
+      --text: #333333;
+      --text-secondary: #666666;
+      --radius: 8px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    
+    /* Header */
+    .header { background: linear-gradient(135deg, #1a3a5c, var(--primary)); color: white; padding: 32px 20px; text-align: center; }
+    .header h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; letter-spacing: 2px; }
+    .header p { font-size: 14px; opacity: 0.8; }
+    
+    /* Container */
+    .container { max-width: 900px; margin: 0 auto; padding: 24px 16px; }
+    
+    /* Card */
+    .card { background: var(--card-bg); border-radius: var(--radius); box-shadow: 0 2px 12px rgba(0,0,0,0.08); padding: 28px; margin-bottom: 20px; }
+    .card-title { font-size: 18px; font-weight: 700; color: var(--primary); margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+    .card-title::before { content: ''; width: 4px; height: 20px; background: var(--primary); border-radius: 2px; }
+    
+    /* Search */
+    .search-row { display: flex; gap: 12px; }
+    .search-input { flex: 1; height: 48px; border: 2px solid var(--border); border-radius: var(--radius); padding: 0 16px; font-size: 16px; transition: border-color 0.2s; outline: none; }
+    .search-input:focus { border-color: var(--primary-light); }
+    .type-select { height: 48px; border: 2px solid var(--border); border-radius: var(--radius); padding: 0 12px; font-size: 14px; background: white; cursor: pointer; min-width: 130px; }
+    .btn { height: 48px; padding: 0 28px; border: none; border-radius: var(--radius); font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-light); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(31,78,121,0.3); }
+    .btn-primary:disabled { background: #ccc; cursor: not-allowed; transform: none; box-shadow: none; }
+    .btn-outline { background: white; color: var(--primary); border: 2px solid var(--primary); }
+    .btn-outline:hover { background: #f0f5fb; }
+    
+    /* Search Results */
+    .search-results { margin-top: 16px; }
+    .result-item { padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 8px; cursor: pointer; transition: all 0.2s; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+    .result-item:hover { border-color: var(--primary-light); background: #f8fafe; }
+    .result-item.selected { border-color: var(--primary); background: #e8f0fe; border-width: 2px; }
+    .result-name { font-size: 16px; font-weight: 600; color: var(--primary); margin-bottom: 6px; }
+    .result-meta { font-size: 13px; color: var(--text-secondary); margin-top: 3px; line-height: 1.6; }
+    .meta-tag { font-size: 11px; color: #999; background: #f0f0f0; padding: 1px 6px; border-radius: 3px; margin-right: 6px; }
+    .meta-sep { margin: 0 8px; color: #ddd; }
+    .result-badge { font-size: 12px; padding: 4px 10px; border-radius: 12px; font-weight: 600; white-space: nowrap; }
+    .badge-active { background: #e2efda; color: var(--success); }
+    .badge-warn { background: #fff3cd; color: #856404; }
+    
+    /* Progress */
+    .progress-container { margin-top: 20px; }
+    .progress-bar-bg { height: 8px; background: #e9ecef; border-radius: 4px; overflow: hidden; margin: 12px 0; }
+    .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--primary-light)); border-radius: 4px; transition: width 0.5s ease; }
+    .progress-text { font-size: 14px; color: var(--text-secondary); }
+    .progress-steps { display: flex; justify-content: space-between; margin-top: 8px; }
+    .progress-step { font-size: 12px; color: #ccc; text-align: center; flex: 1; position: relative; }
+    .progress-step.done { color: var(--success); }
+    .progress-step.active { color: var(--primary); font-weight: 600; }
+    .progress-step::before { content: ''; display: block; width: 10px; height: 10px; border-radius: 50%; background: #ccc; margin: 0 auto 4px; }
+    .progress-step.done::before { background: var(--success); }
+    .progress-step.active::before { background: var(--primary); animation: pulse 1s infinite; }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.3); } }
+    
+    /* Download */
+    .download-section { text-align: center; padding: 32px; }
+    .success-icon { font-size: 56px; margin-bottom: 16px; }
+    .download-btn { display: inline-flex; align-items: center; gap: 8px; padding: 14px 36px; font-size: 18px; margin-top: 16px; }
+    .report-preview { margin-top: 24px; text-align: left; }
+    .preview-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .preview-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+    .preview-table td:first-child { font-weight: 600; color: var(--text-secondary); width: 120px; }
+    
+    /* Loading */
+    .loading-spinner { display: inline-block; width: 20px; height: 20px; border: 3px solid #e9ecef; border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    
+    /* Responsive */
+    @media (max-width: 640px) {
+      .search-row { flex-direction: column; }
+      .container { padding: 16px 12px; }
+      .card { padding: 20px; }
+      .header h1 { font-size: 22px; }
+    }
+    
+    .hidden { display: none; }
+    .text-center { text-align: center; }
+    .mt-16 { margin-top: 16px; }
+    .mt-24 { margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <div class="header">
+      <h1>📋 企业合作尽职调查工具</h1>
+      <p>国企对民营企业合作前的全面尽职调查 · 输入企业名称，自动生成尽调报告</p>
+    </div>
+    
+    <div class="container">
+      <!-- Step 1: 搜索 -->
+      <div class="card" v-if="step === 'search' || step === 'select'">
+        <div class="card-title">🔍 企业信息查询</div>
+        <div class="search-row">
+          <input class="search-input" v-model="keyword" @keyup.enter="searchCompany" placeholder="请输入企业完整名称，如：理工全盛(北京)科技有限公司" :disabled="loading" />
+          <select class="type-select" v-model="enterpriseType">
+            <option value="general">通用型</option>
+            <option value="tech">科技型</option>
+            <option value="trade">贸易型</option>
+            <option value="manufacture">制造型</option>
+            <option value="service">服务型</option>
+            <option value="engineering">工程型</option>
+          </select>
+          <button class="btn btn-primary" @click="searchCompany" :disabled="loading || !keyword.trim()">
+            <span v-if="loading" class="loading-spinner"></span>
+            <span v-else>搜索</span>
+          </button>
+        </div>
+        
+        <div class="search-results" v-if="searchResults.length > 0">
+          <div v-for="(r, i) in searchResults" :key="i" 
+               class="result-item" :class="{ selected: selectedCompany === r }"
+               @click="selectCompany(r)">
+            <div style="flex:1;">
+              <div class="result-name">{{ r.company_name }}</div>
+              <div class="result-meta">
+                <span class="meta-tag">统一社会信用代码</span>{{ r.credit_code || '—' }}
+              </div>
+              <div class="result-meta">
+                <span class="meta-tag">法定代表人</span>{{ r.legal_person || '—' }}
+                <span class="meta-sep">|</span>
+                <span class="meta-tag">注册资本</span>{{ r.registered_capital || '—' }}
+                <span class="meta-sep">|</span>
+                <span class="meta-tag">成立日期</span>{{ r.established_date || '—' }}
+              </div>
+              <div class="result-meta" v-if="r.industry || r.reg_authority">
+                <span class="meta-tag" v-if="r.industry">行业</span>{{ r.industry || '' }}
+                <span class="meta-sep" v-if="r.industry && r.reg_authority">|</span>
+                <span class="meta-tag" v-if="r.reg_authority">登记机关</span>{{ r.reg_authority || '' }}
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <span class="result-badge" :class="r.reg_status && r.reg_status.includes('存续') || r.reg_status.includes('在营') ? 'badge-active' : 'badge-warn'">{{ r.reg_status || '未知' }}</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="text-center mt-24" v-if="selectedCompany">
+          <button class="btn btn-primary" @click="startDD" :disabled="loading" style="font-size:18px; padding: 14px 40px;">
+            🚀 开始尽职调查
+          </button>
+        </div>
+      </div>
+      
+      <!-- Step 2: 进度 -->
+      <div class="card" v-if="step === 'progress'">
+        <div class="card-title">⏳ 尽调进行中</div>
+        <div class="progress-container">
+          <div class="progress-text">{{ progressMessage }}</div>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" :style="{ width: progressPercent + '%' }"></div>
+          </div>
+          <div class="progress-steps">
+            <div class="progress-step" :class="{ done: progressPercent >= 20, active: progressPercent < 20 }">搜索企业</div>
+            <div class="progress-step" :class="{ done: progressPercent >= 40, active: progressPercent >= 20 && progressPercent < 40 }">采集数据</div>
+            <div class="progress-step" :class="{ done: progressPercent >= 60, active: progressPercent >= 40 && progressPercent < 60 }">风险评估</div>
+            <div class="progress-step" :class="{ done: progressPercent >= 80, active: progressPercent >= 60 && progressPercent < 80 }">整合数据</div>
+            <div class="progress-step" :class="{ done: progressPercent >= 100, active: progressPercent >= 80 && progressPercent < 100 }">生成报告</div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Step 3: 下载 -->
+      <div class="card" v-if="step === 'done'">
+        <div class="download-section">
+          <div class="success-icon">✅</div>
+          <h2 style="color: var(--success); margin-bottom: 8px;">尽调报告生成完毕！</h2>
+          <p style="color: var(--text-secondary);">{{ reportInfo }}</p>
+          <a :href="downloadUrl" class="btn btn-primary download-btn">
+            📥 下载尽调报告 (.docx)
+          </a>
+          <div style="margin-top: 16px;">
+            <button class="btn btn-outline" @click="reset" style="height: 40px; font-size: 14px;">🔄 开始新的尽调</button>
+          </div>
+          
+          <!-- 预览 -->
+          <div class="report-preview mt-24" v-if="reportData">
+            <h3 style="color: var(--primary); margin-bottom: 12px;">📊 报告数据摘要</h3>
+            <table class="preview-table">
+              <tr><td>企业名称</td><td>{{ reportData.company_name }}</td></tr>
+              <tr><td>统一社会信用代码</td><td>{{ reportData.credit_code }}</td></tr>
+              <tr><td>法定代表人</td><td>{{ reportData.legal_person }}</td></tr>
+              <tr><td>注册资本</td><td>{{ reportData.registered_capital }}</td></tr>
+              <tr><td>实缴资本</td><td>{{ reportData.paid_capital }}</td></tr>
+              <tr><td>成立日期</td><td>{{ reportData.established_date }}</td></tr>
+              <tr><td>登记状态</td><td>{{ reportData.reg_status }}</td></tr>
+              <tr><td>企业类型</td><td>{{ reportData.company_type }}</td></tr>
+              <tr><td>行业</td><td>{{ reportData.industry }}</td></tr>
+              <tr><td>登记机关</td><td>{{ reportData.reg_authority }}</td></tr>
+              <tr><td>人员规模</td><td>{{ reportData.staff_size }}</td></tr>
+              <tr><td>评级</td><td><strong :style="{color: reportData.rating_color === 'green' ? 'var(--success)' : reportData.rating_color === 'red' ? 'var(--danger)' : 'var(--warning)'}">{{ reportData.rating_label }}</strong></td></tr>
+              <tr><td>数据完整度</td><td>{{ (reportData.data_completeness * 100).toFixed(0) }}%</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Error -->
+      <div class="card" v-if="step === 'error'">
+        <div class="download-section">
+          <div class="success-icon" style="color: var(--danger);">❌</div>
+          <h2 style="color: var(--danger); margin-bottom: 8px;">报告生成失败</h2>
+          <p style="color: var(--text-secondary);">{{ errorMessage }}</p>
+          <button class="btn btn-primary mt-16" @click="reset">🔄 重试</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <script>
+    const { createApp, ref, onUnmounted } = Vue;
+    
+    createApp({
+      setup() {
+        const step = ref('search');
+        const keyword = ref('');
+        const enterpriseType = ref('general');
+        const loading = ref(false);
+        const searchResults = ref([]);
+        const selectedCompany = ref(null);
+        const taskId = ref('');
+        const progressPercent = ref(0);
+        const progressMessage = ref('正在初始化...');
+        const downloadUrl = ref('');
+        const reportInfo = ref('');
+        const reportData = ref(null);
+        const errorMessage = ref('');
+        let pollTimer = null;
+        
+        // 搜索企业
+        async function searchCompany() {
+          if (!keyword.value.trim()) return;
+          loading.value = true;
+          step.value = 'search';
+          searchResults.value = [];
+          selectedCompany.value = null;
+          
+          try {
+            const resp = await fetch('/api/company/search', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ keyword: keyword.value.trim() })
+            });
+            const data = await resp.json();
+            searchResults.value = data.companies || data.results || [];
+            if (searchResults.value.length === 0) {
+              // 如果没有搜索结果，允许直接使用输入的名称
+              searchResults.value = [{
+                company_name: keyword.value.trim(),
+                credit_code: '待查询',
+                legal_person: '待查询',
+                registered_capital: '待查询',
+                reg_status: '存续'
+              }];
+            }
+            // 自动选择第一个并显示"开始尽调"按钮
+            if (searchResults.value.length > 0) {
+              selectedCompany.value = searchResults.value[0];
+            }
+          } catch (err) {
+            // 兜底：直接使用输入名称
+            searchResults.value = [{
+              company_name: keyword.value.trim(),
+              credit_code: '待查询',
+              legal_person: '待查询',
+              registered_capital: '待查询',
+              reg_status: '存续'
+            }];
+            selectedCompany.value = searchResults.value[0];
+            step.value = 'select';
+          }
+          loading.value = false;
+        }
+        
+        function selectCompany(company) {
+          selectedCompany.value = company;
+          step.value = 'select';
+        }
+        
+        // 启动尽调
+        async function startDD() {
+          if (!selectedCompany.value) return;
+          loading.value = true;
+          step.value = 'progress';
+          progressPercent.value = 5;
+          progressMessage.value = '正在启动尽调任务...';
+          
+          try {
+            const resp = await fetch('/api/dd/start', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                company_name: selectedCompany.value.company_name,
+                enterprise_type: enterpriseType.value
+              })
+            });
+            
+            if (!resp.ok) {
+              const err = await resp.json();
+              throw new Error(err.detail || '启动失败');
+            }
+            
+            const data = await resp.json();
+            taskId.value = data.task_id;
+            
+            // 开始轮询
+            pollProgress();
+          } catch (err) {
+            step.value = 'error';
+            errorMessage.value = err.message;
+            loading.value = false;
+          }
+        }
+        
+        // 轮询进度
+        function pollProgress() {
+          const steps = [
+            { p: 20, msg: '正在搜索企业工商信息...' },
+            { p: 35, msg: '正在采集股权结构和主要人员...' },
+            { p: 50, msg: '正在排查司法风险和行政处罚...' },
+            { p: 60, msg: '正在采集知识产权数据...' },
+            { p: 70, msg: '正在搜索舆情和行业信息...' },
+            { p: 80, msg: '正在整合数据并评估风险...' },
+            { p: 90, msg: '正在生成尽调报告...' },
+            { p: 100, msg: '报告生成完成！' },
+          ];
+          
+          let stepIdx = 0;
+          pollTimer = setInterval(async () => {
+            try {
+              const resp = await fetch(`/api/dd/${taskId.value}/status`);
+              const data = await resp.json();
+              
+              if (data.status === 'completed') {
+                progressPercent.value = 100;
+                progressMessage.value = '报告生成完成！';
+                clearInterval(pollTimer);
+                
+                // 切换到下载页
+                setTimeout(() => {
+                  step.value = 'done';
+                  downloadUrl.value = `/api/dd/${taskId.value}/download`;
+                  reportInfo.value = data.message || '尽调报告已生成，请点击下载。';
+                  reportData.value = data.report_data || null;
+                  loading.value = false;
+                }, 500);
+              } else if (data.status === 'failed') {
+                clearInterval(pollTimer);
+                step.value = 'error';
+                errorMessage.value = data.message || '报告生成失败';
+                loading.value = false;
+              } else {
+                // 模拟进度
+                if (stepIdx < steps.length) {
+                  progressPercent.value = steps[stepIdx].p;
+                  progressMessage.value = steps[stepIdx].msg;
+                  stepIdx++;
+                }
+              }
+            } catch (err) {
+              // 继续轮询
+            }
+          }, 1500);
+        }
+        
+        function reset() {
+          clearInterval(pollTimer);
+          step.value = 'search';
+          keyword.value = '';
+          searchResults.value = [];
+          selectedCompany.value = null;
+          taskId.value = '';
+          progressPercent.value = 0;
+          downloadUrl.value = '';
+          reportData.value = null;
+          loading.value = false;
+        }
+        
+        onUnmounted(() => {
+          clearInterval(pollTimer);
+        });
+        
+        return {
+          step, keyword, enterpriseType, loading, searchResults, selectedCompany,
+          taskId, progressPercent, progressMessage, downloadUrl, reportInfo, reportData, errorMessage,
+          searchCompany, selectCompany, startDD, reset
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
